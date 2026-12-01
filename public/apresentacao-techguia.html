@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TechGuia • Apresentação TCC</title>
+  <style>
+    :root {
+      --bg: #05060a;
+      --card: rgba(255, 255, 255, 0.04);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --gold: #f5c26b;
+      --gold-soft: rgba(245, 194, 107, 0.14);
+      --success: #4ade80;
+      --danger: #f87171;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    /* Fundo estrelado sutil */
+    #bgStars {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .glow-orb {
+      position: fixed;
+      width: 520px;
+      height: 520px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(245, 194, 107, 0.12), transparent 65%);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Container dos Slides */
+    .deck {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+    }
+
+    .slide {
+      display: none;
+      width: 100vw;
+      height: 100vh;
+      padding: 4.5vh 6vw 10vh 6vw;
+      flex-direction: column;
+      justify-content: center;
+      animation: slideIn 0.3s ease;
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Tipografia de Apresentação */
+    .kicker {
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+      font-weight: 700;
+      margin-bottom: 0.8rem;
+    }
+
+    h1 {
+      font-size: clamp(2.6rem, 5vw, 4.4rem);
+      line-height: 1.1;
+      font-weight: 800;
+      margin-bottom: 1rem;
+    }
+
+    h1 span {
+      color: var(--gold);
+    }
+
+    h2 {
+      font-size: clamp(1.9rem, 3.2vw, 2.8rem);
+      line-height: 1.15;
+      margin-bottom: 1.6rem;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      font-size: clamp(1.1rem, 1.8vw, 1.45rem);
+      color: var(--muted);
+      max-width: 820px;
+      line-height: 1.5;
+    }
+
+    .meta-footer {
+      margin-top: 2.5rem;
+      font-size: 1.05rem;
+      color: var(--muted);
+      border-left: 3px solid var(--gold);
+      padding-left: 1rem;
+      line-height: 1.7;
+    }
+
+    /* Grids & Cards */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.4rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.2rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1.5rem;
+      backdrop-filter: blur(10px);
+    }
+
+    .card h3 {
+      font-size: 1.25rem;
+      color: var(--gold);
+      margin-bottom: 0.65rem;
+    }
+
+    .card p, .card li {
+      font-size: 1.08rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+
+    ul.clean-list {
+      list-style: none;
+      display: grid;
+      gap: 0.85rem;
+    }
+
+    ul.clean-list li {
+      font-size: 1.15rem;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 0.9rem 1.2rem;
+      border-radius: 12px;
+    }
+
+    /* Tabela limpa de erros */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card);
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    th, td {
+      padding: 1rem 1.2rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      font-size: 1.02rem;
+    }
+
+    th {
+      background: var(--gold-soft);
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    /* Botão Demo */
+    .btn-demo {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-top: 1.5rem;
+      background: linear-gradient(135deg, #f7d08a, #d99b38);
+      color: #090a0f;
+      padding: 0.95rem 1.8rem;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 1.1rem;
+      text-decoration: none;
+      cursor: pointer;
+      border: none;
+      width: fit-content;
+    }
+
+    /* Barra de Controle Inferior */
+    .controls {
+      position: fixed;
+      bottom: 18px;
+      right: 24px;
+      left: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .progress-text {
+      font-size: 0.9rem;
+      color: var(--muted);
+      background: rgba(15, 17, 24, 0.8);
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      pointer-events: auto;
+    }
+
+    .nav-pills {
+      display: flex;
+      gap: 0.45rem;
+      pointer-events: auto;
+      background: rgba(15, 17, 24, 0.82);
+      padding: 0.4rem 0.6rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+    }
+
+    .ctrl-btn {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      padding: 0.4rem 0.75rem;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--gold);
+    }
+
+    /* Painel "Cola" (Notas do Apresentador) */
+    .notes-drawer {
+      position: fixed;
+      bottom: 72px;
+      right: 24px;
+      max-width: 460px;
+      background: rgba(12, 14, 20, 0.94);
+      border: 1px solid var(--gold);
+      border-radius: 14px;
+      padding: 1.1rem 1.25rem;
+      z-index: 25;
+      display: none;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+    }
+
+    .notes-drawer.open { display: block; }
+    .notes-drawer small { color: var(--gold); font-weight: 700; display: block; margin-bottom: 0.4rem; }
+    .notes-drawer p { font-size: 0.95rem; line-height: 1.5; color: #f1f5f9; }
+
+    /* Impressão / Exportar PDF */
+    @media print {
+      @page { size: landscape; margin: 0; }
+      html, body { overflow: visible !important; height: auto !important; background: #05060a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .controls, .notes-drawer, #bgStars { display: none !important; }
+      .slide {
+        display: flex !important;
+        page-break-after: always;
+        break-after: page;
+        height: 100vh;
+        width: 100vw;
+        background: #05060a !important;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .slide { overflow-y: auto; justify-content: flex-start; padding-top: 2rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="bgStars"></canvas>
+  <div class="glow-orb"></div>
+
+  <main class="deck" id="deck">
+
+    <!-- SLIDE 1: CAPA -->
+    <section class="slide active" data-note="Boa noite/Bom dia, professores da banca. Meu projeto de TCC é o TechGuia, uma plataforma criada para resolver os principais problemas que usuários comuns enfrentam com tecnologia no dia a dia.">
+      <span class="kicker">Trabalho de Conclusão de Curso (TCC) • 2026</span>
+      <h1>TECH<span>GUIA</span></h1>
+      <p class="subtitle">
+        Plataforma Inteligente para Diagnóstico de Dispositivos, Simulação Segura de Hardware e Suporte Técnico Confiável.
+      </p>
+    </section>
+
+    <!-- SLIDE 2: PROBLEMA -->
+    <section class="slide" data-note="Hoje, quem não entende de informática sofre com aparelho lento, não sabe organizar ou fazer backup, e quando tenta montar ou comprar um computador, acaba comprando peças que não encaixam ou caindo em golpes.">
+      <span class="kicker">01 • Contexto e Desafio</span>
+      <h2>Qual problema o TechGuia resolve?</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>🐢 Lentidão e Desorganização</h3>
+          <p>Usuários sofrem com computadores e celulares lentos, acúmulo de arquivos e falta de conhecimento para fazer backup.</p>
+        </div>
+        <div class="card">
+          <h3>🧩 Erros de Incompatibilidade</h3>
+          <p>Ao tentar montar um PC do zero, usuários leigos compram peças incompatíveis (soquetes, memórias e fontes erradas).</p>
+        </div>
+        <div class="card">
+          <h3>🚨 Risco de Golpes</h3>
+          <p>Anúncios enganosos ("PC Gamer i7 barato") e cobranças abusivas por falta de transparência técnica.</p>
+        </div>
+        <div class="card">
+          <h3>❓ Falta de Orientação Segura</h3>
+          <p>Dificuldade em encontrar profissionais realmente qualificados e confiáveis para tirar dúvidas simples.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: OBJETIVOS -->
+    <section class="slide" data-note="Nosso objetivo geral foi criar uma plataforma acessível que reúne diagnóstico, inteligência artificial, simulador de PC e técnicos verificados em um só lugar.">
+      <span class="kicker">02 • Propósito do Projeto</span>
+      <h2>Objetivo Geral e Específicos</h2>
+      <div class="card" style="margin-bottom: 1.2rem; border-color: var(--gold);">
+        <h3>🎯 Objetivo Geral</h3>
+        <p>Desenvolver uma plataforma web inteligente e acessível contendo diagnóstico e otimização de dispositivos, assistente virtual com IA (TechGuia), simulador de montagem sem erros, detector anti-golpe e conexão com profissionais certificados.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <h3>1. Analisar e Simplificar</h3>
+          <p>Gerar relatórios fáceis de entender e otimização em 1 clique.</p>
+        </div>
+        <div class="card">
+          <h3>2. Orientar com IA</h3>
+          <p>Chatbot TechGuia 24h com suporte a leitura por voz.</p>
+        </div>
+        <div class="card">
+          <h3>3. Proteger na Compra</h3>
+          <p>Simulador anti-incompatibilidade + rede de técnicos verificados.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: REQUISITOS -->
+    <section class="slide" data-note="Definimos 6 requisitos funcionais e priorizamos os não-funcionais ligados à acessibilidade, desempenho e segurança para usuários com dificuldade técnica.">
+      <span class="kicker">03 • Engenharia de Software</span>
+      <h2>Requisitos Funcionais e Não-Funcionais</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>⚙️ Requisitos Funcionais (O que faz)</h3>
+          <ul style="padding-left: 1.2rem; display:grid; gap:0.5rem;">
+            <li>Diagnóstico automático com telemetria real;</li>
+            <li>Otimização simplificada em 1 clique;</li>
+            <li>Assistente Virtual IA TechGuia (Texto e Voz);</li>
+            <li>Simulador de Montagem de PC profissional;</li>
+            <li>Detector Anti-Golpe de anúncios + Cadastro de Técnicos;</li>
+            <li>Central de Organização e Tutoriais (ex: Backup).</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>🛡️ Requisitos Não-Funcionais (Qualidade)</h3>
+          <ul style="padding-left: 1.2rem; display:grid; gap:0.5rem;">
+            <li><strong>Usabilidade:</strong> Modo Alto Contraste + Fonte Maior + Voz IA;</li>
+            <li><strong>Desempenho:</strong> Interface fluida a 60 FPS;</li>
+            <li><strong>Segurança:</strong> Processamento local sem expor arquivos;</li>
+            <li><strong>Portabilidade:</strong> Responsivo para PC e celulares;</li>
+            <li><strong>Confiabilidade:</strong> Emissão de Passaporte PDF auditável.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: TECNOLOGIAS -->
+    <section class="slide" data-note="Construímos um protótipo leve em HTML5, CSS3 e JavaScript puro, criando um universo 3D em tempo real onde o buraco negro reage visualmente à otimização do aparelho.">
+      <span class="kicker">04 • Arquitetura e Visual</span>
+      <h2>Tecnologias e Interface Espacial 3D</h2>
+      <div class="grid-2">
+        <ul class="clean-list">
+          <li><strong>HTML5, CSS3 e JavaScript (ES6+):</strong> Código limpo, portátil e funcional até sem internet.</li>
+          <li><strong>Canvas 3D em Tempo Real:</strong> Mapa estelar com buraco negro que reage à saúde do aparelho (limpando detritos ao otimizar).</li>
+          <li><strong>Navigator Telemetry API:</strong> Leitura real de núcleos de CPU, RAM aproximada e bateria.</li>
+          <li><strong>Web Speech & Web Audio API:</strong> Voz da IA em português e efeitos sonoros gerados por código.</li>
+        </ul>
+        <div class="card" style="display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; border-color: var(--gold);">
+          <div style="font-size:4rem; margin-bottom:0.8rem;">🕳️✨</div>
+          <h3>Conceito Visual "Universo Vivo"</h3>
+          <p>Transforma conceitos técnicos abstratos (lixo digital e lentidão) em feedback visual imediato para o usuário leigo.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: ERROS DE DESENVOLVIMENTO -->
+    <section class="slide" data-note="Durante os testes enfrentamos quatro erros técnicos reais de navegador e layout, e corrigimos todos eles conforme detalhado no relatório técnico.">
+      <span class="kicker">05 • Relatório Técnico (NBR 10719)</span>
+      <h2>Erros Encontrados e Soluções Aplicadas</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Erro Identificado nos Testes</th>
+            <th>Causa Raiz</th>
+            <th>Correção Implementada</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Falha ao ler RAM/Bateria em certos navegadores</td>
+            <td>Bloqueios de privacidade (anti-fingerprinting)</td>
+            <td>Verificação condicional + tratamento <code>try/catch</code> com fallback seguro</td>
+          </tr>
+          <tr>
+            <td>Áudio espacial não tocava ao abrir o site</td>
+            <td>Política de <em>Autoplay</em> dos navegadores</td>
+            <td>Inicialização tardia do <code>AudioContext</code> após o 1º clique do usuário</td>
+          </tr>
+          <tr>
+            <td>Sobreposição de nós no mapa 3D</td>
+            <td>Falta de ordenação de profundidade</td>
+            <td>Ordenação por eixo Z (<code>Z-buffer</code>) e distribuição em quadrantes</td>
+          </tr>
+          <tr>
+            <td>Desalinhamento em telas de celular</td>
+            <td>Painel fixo apenas para desktop</td>
+            <td>Regras responsivas (<code>@media</code>) reposicionando o HUD no mobile</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SLIDE 7: PREVENÇÃO DE ERROS DO USUÁRIO -->
+    <section class="slide" data-note="Além de corrigir bugs de programação, o TechGuia bloqueia os erros mais caros cometidos pelos usuários ao comprar ou montar um computador.">
+      <span class="kicker">06 • Regras de Negócio Inteligentes</span>
+      <h2>Como o sistema evita erros e golpes?</h2>
+      <div class="grid-3">
+        <div class="card">
+          <h3>🖥️ Simulador Zero Erro</h3>
+          <p>Cruza soquete da CPU (<code>LGA1700</code> vs <code>AM4</code>), padrão da memória (<code>DDR4</code> vs <code>DDR5</code>) e calcula os Watts mínimos da fonte.</p>
+        </div>
+        <div class="card">
+          <h3>🚨 Detector Anti-Golpe</h3>
+          <p>Analisa anúncios e calcula o risco de fraude ao detectar "i7 sem geração", termo "fonte real" e preços irreais.</p>
+        </div>
+        <div class="card">
+          <h3>📄 Passaporte PDF</h3>
+          <p>Gera um certificado oficial imprimível com código único para o usuário levar na loja ou enviar ao técnico.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: DEMONSTRAÇÃO -->
+    <section class="slide" data-note="Agora vou mostrar rapidamente o sistema TechGuia funcionando na prática: leitura real do hardware, limpeza 3D, detector anti-golpe, simulador de PC e IA com voz.">
+      <span class="kicker">07 • Prática ao Vivo</span>
+      <h2>Demonstração do Sistema <span>TechGuia</span></h2>
+      <ul class="clean-list" style="max-width: 780px;">
+        <li><strong>1. Telemetria & Limpeza 3D:</strong> Leitura real do PC e onda de otimização limpando os detritos.</li>
+        <li><strong>2. Detector Anti-Golpe:</strong> Análise em tempo real de um anúncio suspeito vs. anúncio seguro.</li>
+        <li><strong>3. Simulador & Passaporte PDF:</strong> Bloqueio de incompatibilidade e geração do certificado.</li>
+        <li><strong>4. IA com Voz & Acessibilidade:</strong> Resposta falada em português + alto contraste.</li>
+      </ul>
+      <a href="./techguia.html" target="_blank" class="btn-demo">🚀 Abrir TechGuia ao Vivo</a>
+    </section>
+
+    <!-- SLIDE 9: RESULTADOS E FUTURO -->
+    <section class="slide" data-note="O protótipo validou todas as funções propostas. Como evolução futura para o mercado, planejamos banco de dados em nuvem e integração com IA generativa.">
+      <span class="kicker">08 • Validação e Evolução</span>
+      <h2>Resultados e Trabalhos Futuros</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="color: var(--success);">✅ Resultados Alcançados</h3>
+          <ul style="padding-left:1.2rem; display:grid; gap:0.55rem;">
+            <li>Interface 3D estável entre 55 e 60 FPS;</li>
+            <li>Todas as 6 funções principais operando em navegador;</li>
+            <li>Exportação de relatórios em PDF funcional;</li>
+            <li>Acessibilidade completa (visual, contraste e áudio).</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>🚀 Trabalhos Futuros</h3>
+          <ul style="padding-left:1.2rem; display:grid; gap:0.55rem;">
+            <li>Conexão com API de IA generativa (LLM) em nuvem;</li>
+            <li>Banco de dados com validação documental de técnicos (CPF/CNPJ);</li>
+            <li>Aplicativo nativo para leitura de temperatura e saúde S.M.A.R.T. do SSD.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: CONCLUSÃO -->
+    <section class="slide" data-note="Com o TechGuia, provamos que é possível transformar suporte técnico e montagem de PC em algo intuitivo, visual e seguro contra golpes. Muito obrigado, fico à disposição para perguntas!">
+      <span class="kicker">09 • Encerramento</span>
+      <h1>Obrigado pela <span>atenção!</span></h1>
+      <p class="subtitle">
+        <strong>TechGuia:</strong> Tecnologia simples, organizada e segura contra golpes para todos os usuários.
+      </p>
+      <div class="meta-footer">
+        Espaço aberto para perguntas e considerações da banca examinadora.
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Caixa da Cola do Apresentador -->
+  <div class="notes-drawer" id="notesDrawer">
+    <small>📝 COLA DO QUE FALAR NESTE SLIDE:</small>
+    <p id="notesText"></p>
+  </div>
+
+  <!-- Controles -->
+  <div class="controls">
+    <div class="progress-text" id="slideCounter">Slide 1 / 10</div>
+    <div class="nav-pills">
+      <button class="ctrl-btn" onclick="prevSlide()">← Anterior</button>
+      <button class="ctrl-btn" onclick="nextSlide()">Próximo →</button>
+      <button class="ctrl-btn" onclick="toggleNotes()" title="Ver o que falar">📝 Cola</button>
+      <button class="ctrl-btn" onclick="window.print()" title="Salvar slides em PDF">🖨️ PDF</button>
+      <button class="ctrl-btn" onclick="toggleFull()">⛶ Tela Cheia</button>
+    </div>
+  </div>
+
+  <script>
+    // Estrelas de fundo animadas
+    const c = document.getElementById('bgStars');
+    const ctx = c.getContext('2d');
+    let sw, sh;
+    const pts = Array.from({ length: 110 }, () => ({
+      x: Math.random(), y: Math.random(),
+      r: 0.6 + Math.random() * 1.4,
+      a: 0.2 + Math.random() * 0.6,
+      s: 0.0001 + Math.random() * 0.00025
+    }));
+    function resizeBg() { sw = c.width = window.innerWidth; sh = c.height = window.innerHeight; }
+    window.addEventListener('resize', resizeBg);
+    resizeBg();
+    function animBg() {
+      ctx.clearRect(0, 0, sw, sh);
+      for (let p of pts) {
+        p.y -= p.s;
+        if (p.y < 0) p.y = 1;
+        ctx.fillStyle = `rgba(255,255,255,${p.a})`;
+        ctx.beginPath();
+        ctx.arc(p.x * sw, p.y * sh, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      requestAnimationFrame(animBg);
+    }
+    animBg();
+
+    // Controle dos Slides
+    const slides = document.querySelectorAll('.slide');
+    let idx = 0;
+
+    function showSlide(n) {
+      slides[idx].classList.remove('active');
+      idx = Math.max(0, Math.min(slides.length - 1, n));
+      slides[idx].classList.add('active');
+      document.getElementById('slideCounter').textContent = `Slide ${idx + 1} / ${slides.length}`;
+      document.getElementById('notesText').textContent = slides[idx].getAttribute('data-note') || '';
+    }
+
+    function nextSlide() { showSlide(idx + 1); }
+    function prevSlide() { showSlide(idx - 1); }
+
+    function toggleNotes() {
+      document.getElementById('notesDrawer').classList.toggle('open');
+    }
+
+    function toggleFull() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        prevSlide();
+      } else if (e.key.toLowerCase() === 'n') {
+        toggleNotes();
+      } else if (e.key.toLowerCase() === 'f') {
+        toggleFull();
+      }
+    });
+
+    showSlide(0);
+  </script>
+</body>
+</html>
