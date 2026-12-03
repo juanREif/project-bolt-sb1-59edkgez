@@ -1,0 +1,1657 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TechGuia • Ecossistema 3D Inteligente</title>
+  <style>
+    :root {
+      --bg: #040507;
+      --panel: rgba(14, 16, 22, 0.86);
+      --glass: rgba(255, 255, 255, 0.06);
+      --glass-hover: rgba(255, 255, 255, 0.14);
+      --border: rgba(255, 255, 255, 0.13);
+      --text: #f3f4f6;
+      --muted: #8b929e;
+      --gold: #f5c26b;
+      --gold-soft: rgba(245, 194, 107, 0.16);
+      --success: #4ade80;
+      --danger: #f87171;
+      --warning: #fbbf24;
+      --font-base: 15px;
+    }
+
+    body.accessible-mode {
+      --panel: rgba(0, 0, 0, 0.96);
+      --glass: rgba(255, 255, 255, 0.15);
+      --border: rgba(255, 255, 255, 0.45);
+      --text: #ffffff;
+      --muted: #e5e7eb;
+      --gold: #fde047;
+      --font-base: 18px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      font-size: var(--font-base);
+      user-select: none;
+    }
+
+    /* Canvas 3D */
+    #spaceCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      z-index: 1;
+    }
+    #spaceCanvas:active { cursor: grabbing; }
+
+    .nebula-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background:
+        radial-gradient(circle at 20% 80%, rgba(255, 255, 255, 0.03), transparent 45%),
+        radial-gradient(circle at 80% 25%, rgba(245, 194, 107, 0.045), transparent 40%),
+        radial-gradient(circle at 50% 50%, transparent 40%, rgba(0, 0, 0, 0.65) 100%);
+    }
+
+    /* HUD Superior */
+    .hud-top {
+      position: fixed;
+      top: 18px;
+      left: 24px;
+      right: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+      pointer-events: none;
+      gap: 0.5rem;
+    }
+
+    .hud-brand { pointer-events: auto; }
+    .hud-brand h1 { font-size: 0.95rem; font-weight: 600; display: flex; align-items: center; gap: 0.5rem; }
+
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--danger);
+      box-shadow: 0 0 8px var(--danger);
+      display: inline-block;
+      transition: all 0.4s;
+    }
+    .status-dot.clean {
+      background: var(--success);
+      box-shadow: 0 0 10px var(--success);
+    }
+
+    .pill-btn {
+      pointer-events: auto;
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.44rem 0.95rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .pill-btn:hover { background: var(--glass-hover); border-color: rgba(255, 255, 255, 0.3); }
+
+    .hud-right-actions {
+      display: flex;
+      gap: 0.45rem;
+      align-items: center;
+      justify-content: flex-end;
+      pointer-events: auto;
+    }
+
+    /* Painel Esquerdo */
+    .hud-left-panel {
+      position: fixed;
+      top: 90px;
+      left: 28px;
+      max-width: 350px;
+      z-index: 10;
+      pointer-events: auto;
+    }
+
+    .greeting-title {
+      font-size: clamp(1.5rem, 2.5vw, 2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      margin-bottom: 0.3rem;
+      text-shadow: 0 2px 20px rgba(0, 0, 0, 0.85);
+    }
+
+    .greeting-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+
+    .typewriter-box {
+      font-size: 0.88rem;
+      line-height: 1.56;
+      color: rgba(243, 244, 246, 0.84);
+      text-shadow: 0 1px 12px rgba(0, 0, 0, 0.9);
+      min-height: 85px;
+    }
+
+    .cursor-bar {
+      display: inline-block;
+      width: 2px;
+      height: 1em;
+      background: var(--gold);
+      vertical-align: text-bottom;
+      margin-left: 3px;
+      box-shadow: 0 0 8px var(--gold);
+      animation: blink 1s infinite;
+    }
+    @keyframes blink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0.15; } }
+
+    .hw-badge {
+      margin-top: 0.95rem;
+      padding: 0.55rem 0.8rem;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      backdrop-filter: blur(8px);
+    }
+    .hw-badge strong { color: var(--gold); }
+
+    .quick-launch {
+      margin-top: 0.95rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .chip-nav {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      color: var(--text);
+      padding: 0.35rem 0.72rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .chip-nav:hover {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .dock-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.98rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.2s, background 0.2s;
+    }
+    .dock-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.1); }
+
+    .hint-drag {
+      position: fixed;
+      bottom: 22px;
+      right: 26px;
+      z-index: 10;
+      font-size: 0.73rem;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    /* Menu Principal Unificado */
+    .main-menu {
+      position: fixed;
+      top: 62px;
+      right: 24px;
+      width: 275px;
+      max-height: calc(100vh - 90px);
+      overflow-y: auto;
+      background: var(--panel);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 0.55rem;
+      z-index: 30;
+      display: none;
+      flex-direction: column;
+      gap: 0.2rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+    }
+    .main-menu.open { display: flex; animation: fadeIn 0.18s ease; }
+
+    .menu-section-title {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      padding: 0.35rem 0.75rem 0.15rem;
+      font-weight: 700;
+    }
+
+    .menu-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 0.35rem 0.4rem;
+    }
+
+    .menu-controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.28rem 0.45rem;
+      margin: 0.15rem 0.25rem 0.2rem;
+    }
+
+    .menu-item {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      padding: 0.54rem 0.75rem;
+      border-radius: 10px;
+      text-align: left;
+      cursor: pointer;
+      font-size: 0.83rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background 0.15s;
+    }
+    .menu-item:hover { background: rgba(255, 255, 255, 0.08); }
+    .menu-item small { color: var(--gold); font-size: 0.7rem; font-weight: 600; }
+    .menu-badge {
+      font-size: 0.7rem;
+      padding: 0.12rem 0.48rem;
+      border-radius: 999px;
+      background: rgba(74, 222, 128, 0.16);
+      color: var(--success);
+      font-weight: 600;
+    }
+    .menu-badge.off {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+    }
+
+    /* Modal Dinâmico TCC */
+    .module-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(4, 5, 8, 0.65);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.1rem;
+      user-select: text;
+    }
+    .module-overlay.active { display: flex; animation: fadeIn 0.22s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+
+    .module-card {
+      width: 100%;
+      max-width: 860px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 1.6rem;
+      box-shadow: 0 25px 80px rgba(0, 0, 0, 0.85), 0 0 40px rgba(245, 194, 107, 0.06);
+    }
+
+    .module-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      padding-bottom: 0.9rem;
+      margin-bottom: 1.15rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .module-tag {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      font-weight: 700;
+      display: block;
+      margin-bottom: 0.2rem;
+    }
+    .module-header h2 { font-size: 1.38rem; font-weight: 700; }
+
+    .close-btn {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+    .close-btn:hover { background: rgba(255, 255, 255, 0.16); }
+
+    /* Botões e Cards Internos */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.65rem 1.15rem;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-gold { background: linear-gradient(135deg, #f7d08a, #d99b38); color: #0b0c10; }
+    .btn-gold:hover { filter: brightness(1.08); }
+    .btn-ghost { background: var(--glass); border-color: var(--border); color: var(--text); }
+    .btn-ghost:hover { background: var(--glass-hover); }
+    .btn-green { background: rgba(74, 222, 128, 0.16); border-color: var(--success); color: var(--success); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+    .subcard {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1rem;
+    }
+
+    .device-selector { display: flex; gap: 0.6rem; flex-wrap: wrap; margin: 0.8rem 0 1rem 0; }
+    .device-btn {
+      flex: 1; min-width: 120px; padding: 0.65rem;
+      border-radius: 10px; border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03); color: var(--text);
+      cursor: pointer; font-weight: 500;
+    }
+    .device-btn.active { border-color: var(--gold); background: var(--gold-soft); color: var(--gold); }
+
+    .progress-wrap {
+      height: 8px; background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px; overflow: hidden; margin: 0.9rem 0 0.4rem 0; display: none;
+    }
+    .progress-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--gold), var(--success));
+      transition: width 0.35s ease;
+    }
+
+    .form-group { margin-bottom: 0.8rem; }
+    .form-group label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.28rem; }
+    select, input, textarea {
+      width: 100%; padding: 0.6rem 0.8rem;
+      border-radius: 10px; border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.48); color: var(--text); font-size: 0.88rem;
+      font-family: inherit;
+    }
+
+    .compat-box { padding: 0.95rem; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 0.9rem; font-size: 0.88rem; }
+    .compat-ok { border-color: var(--success); background: rgba(74, 222, 128, 0.09); }
+    .compat-err { border-color: var(--danger); background: rgba(248, 113, 113, 0.1); }
+    .compat-warn { border-color: var(--warning); background: rgba(251, 191, 36, 0.1); }
+
+    /* Chat IA */
+    .chat-messages {
+      height: 250px; overflow-y: auto;
+      background: rgba(0, 0, 0, 0.38); border: 1px solid var(--border);
+      border-radius: 12px; padding: 0.85rem;
+      display: flex; flex-direction: column; gap: 0.65rem; margin-bottom: 0.75rem;
+    }
+    .msg { max-width: 84%; padding: 0.62rem 0.88rem; border-radius: 12px; font-size: 0.87rem; line-height: 1.45; }
+    .msg-bot { align-self: flex-start; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border); }
+    .msg-user { align-self: flex-end; background: var(--gold); color: #0b0c10; font-weight: 600; }
+
+    /* Risk Meter (Anti-Golpe) */
+    .risk-meter {
+      height: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 0.6rem 0;
+    }
+    .risk-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.5s ease, background 0.4s;
+    }
+
+    /* Passaporte Imprimível */
+    #printablePassport {
+      display: none;
+    }
+
+    @media print {
+      body > *:not(#printablePassport) { display: none !important; }
+      html, body { background: #ffffff !important; color: #111827 !important; overflow: visible !important; height: auto !important; }
+      #printablePassport {
+        display: block !important;
+        padding: 2rem;
+        font-family: Arial, sans-serif;
+        color: #111827;
+      }
+      .pass-box {
+        border: 2px solid #111827;
+        border-radius: 12px;
+        padding: 1.5rem;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .hud-left-panel {
+        top: auto; bottom: 18px; left: 14px; right: 14px; max-width: none;
+        background: rgba(8, 10, 14, 0.78); backdrop-filter: blur(10px);
+        padding: 0.85rem; border-radius: 14px; border: 1px solid var(--border);
+      }
+      .typewriter-box { min-height: auto; font-size: 0.8rem; }
+      .hw-badge, .hint-drag { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Universo 3D -->
+  <canvas id="spaceCanvas"></canvas>
+  <div class="nebula-overlay"></div>
+
+  <!-- HUD Superior -->
+  <header class="hud-top">
+    <div class="hud-brand">
+      <h1><span class="status-dot" id="healthDot"></span> TechGuia</h1>
+    </div>
+
+    <button class="pill-btn" onclick="playTone('click'); resetCamera(); closeModule();">Home</button>
+
+    <div class="hud-right-actions">
+      <button class="pill-btn" id="menuToggleBtn" onclick="playTone('click'); toggleMainMenu()">☰ Menu</button>
+    </div>
+  </header>
+
+  <!-- Menu Unificado (Controles + Câmera 3D + Páginas) -->
+  <div class="main-menu" id="mainMenu">
+    <span class="menu-section-title">Controles do Universo 3D</span>
+    <div class="menu-controls-row">
+      <button class="dock-btn" onclick="playTone('click'); zoomCamera(-0.18)" title="Afastar">−</button>
+      <button class="dock-btn" onclick="playTone('click'); zoomCamera(0.18)" title="Aproximar">+</button>
+      <button class="dock-btn" onclick="playTone('click'); resetCamera()" title="Resetar Órbita">↻</button>
+      <button class="dock-btn" id="pauseBtn" onclick="playTone('click'); toggleOrbit()" title="Pausar/Retomar">⏸</button>
+      <button class="dock-btn" onclick="playTone('click'); toggleFullscreen()" title="Tela Cheia">⛶</button>
+    </div>
+
+    <div class="menu-divider"></div>
+    <span class="menu-section-title">Preferências do Sistema</span>
+    <button class="menu-item" onclick="toggleVoice()">
+      <span>🗣️ Voz da IA</span>
+      <span class="menu-badge" id="voiceStatusBadge">On</span>
+    </button>
+    <button class="menu-item" onclick="toggleSound()">
+      <span>🔊 Efeitos Sonoros</span>
+      <span class="menu-badge" id="soundStatusBadge">On</span>
+    </button>
+    <button class="menu-item" onclick="playTone('click'); toggleAccessibility()">
+      <span>♿ Modo Acessível</span>
+      <span class="menu-badge off" id="accStatusBadge">Off</span>
+    </button>
+
+    <div class="menu-divider"></div>
+    <span class="menu-section-title">Páginas & Módulos</span>
+
+    <button class="menu-item" onclick="openModule('diagnostico')">Diagnóstico Real <small>Hardware</small></button>
+    <button class="menu-item" onclick="openModule('otimizacao')">Otimização 3D <small>Limpeza</small></button>
+    <button class="menu-item" onclick="openModule('antigolpe')">Detector Anti-Golpe <small>Anúncios</small></button>
+    <button class="menu-item" onclick="openModule('simulador')">Simulador de PC <small>Zero Erro</small></button>
+    <button class="menu-item" onclick="openModule('ia')">IA TechGuia (Com Voz) <small>Suporte</small></button>
+    <button class="menu-item" onclick="openModule('profissionais')">Profissionais Certificados <small>Rede</small></button>
+    <button class="menu-item" onclick="openModule('tutoriais')">Central & Tutoriais <small>Guias</small></button>
+  </div>
+
+  <!-- Painel Esquerdo -->
+  <aside class="hud-left-panel">
+    <h2 class="greeting-title" id="greetingTitle">Olá, Explorador.</h2>
+    <p class="greeting-sub" id="greetingSub">Universo TechGuia • Sistema pronto</p>
+    <div class="typewriter-box">
+      <span id="typewriterText"></span><span class="cursor-bar"></span>
+    </div>
+
+    <!-- Telemetria Real na Tela Inicial -->
+    <div class="hw-badge" id="hudHwSummary">
+      📡 Lendo telemetria do aparelho...
+    </div>
+
+    <div class="quick-launch">
+      <button class="chip-nav" onclick="openModule('diagnostico')">🔍 Diagnóstico</button>
+      <button class="chip-nav" onclick="openModule('antigolpe')">🚨 Anti-Golpe</button>
+      <button class="chip-nav" onclick="openModule('simulador')">🖥️ Simulador PC</button>
+      <button class="chip-nav" onclick="openModule('ia')">🤖 IA com Voz</button>
+    </div>
+  </aside>
+
+  <div class="hint-drag">Arraste para girar o universo • Clique nos nós para abrir</div>
+
+  <!-- Modal Dinâmico dos Módulos -->
+  <div class="module-overlay" id="moduleOverlay" onclick="if(event.target===this) closeModule()">
+    <div class="module-card">
+      <div class="module-header">
+        <div>
+          <span class="module-tag" id="modTag">Módulo</span>
+          <h2 id="modTitle">Título</h2>
+        </div>
+        <button class="close-btn" onclick="closeModule()">✕</button>
+      </div>
+      <div id="modBody"></div>
+    </div>
+  </div>
+
+  <!-- Área Exclusiva para Exportação/Impressão de PDF -->
+  <div id="printablePassport"></div>
+
+  <script>
+    // =========================================================
+    // 1. ÁUDIO ESPACIAL SINTETIZADO (WEB AUDIO API) & VOZ (TTS)
+    // =========================================================
+    let audioCtx = null;
+    let soundEnabled = true;
+    let voiceEnabled = true;
+
+    function initAudio() {
+      if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(type) {
+      if (!soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'click') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(760, now + 0.08);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        } else if (type === 'sweep') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.exponentialRampToValueAtTime(640, now + 0.65);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
+          osc.start(now);
+          osc.stop(now + 0.75);
+        } else if (type === 'alert') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.linearRampToValueAtTime(165, now + 0.22);
+          gain.gain.setValueAtTime(0.04, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        }
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const badge = document.getElementById('soundStatusBadge');
+      badge.textContent = soundEnabled ? 'On' : 'Off';
+      badge.classList.toggle('off', !soundEnabled);
+      if (soundEnabled) playTone('click');
+    }
+
+    function toggleVoice() {
+      voiceEnabled = !voiceEnabled;
+      const badge = document.getElementById('voiceStatusBadge');
+      badge.textContent = voiceEnabled ? 'On' : 'Off';
+      badge.classList.toggle('off', !voiceEnabled);
+      playTone('click');
+      if (!voiceEnabled && window.speechSynthesis) window.speechSynthesis.cancel();
+    }
+
+    function speakText(plainText) {
+      if (!voiceEnabled || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(plainText.replace(/<[^>]*>/g, ''));
+        utter.lang = 'pt-BR';
+        utter.rate = 1.05;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    // =========================================================
+    // 2. LEITURA REAL DE HARDWARE DO NAVEGADOR (TELEMETRIA)
+    // =========================================================
+    const realHW = {
+      cores: navigator.hardwareConcurrency || 'Não informado',
+      ram: navigator.deviceMemory ? `~${navigator.deviceMemory} GB` : 'Protegida pelo navegador',
+      screen: `${window.screen.width}x${window.screen.height}`,
+      online: navigator.onLine ? 'Conectado' : 'Offline',
+      os: detectOS(),
+      battery: 'Verificando...'
+    };
+
+    function detectOS() {
+      const ua = navigator.userAgent;
+      if (ua.includes('Windows')) return 'Windows';
+      if (ua.includes('Android')) return 'Android';
+      if (ua.includes('iPhone') || ua.includes('iPad')) return 'iOS';
+      if (ua.includes('Mac')) return 'macOS';
+      if (ua.includes('Linux')) return 'Linux';
+      return 'Desconhecido';
+    }
+
+    function updateHwSummary() {
+      const el = document.getElementById('hudHwSummary');
+      if (el) {
+        el.innerHTML = `📡 <strong>Telemetria Real:</strong> ${realHW.os} • ${realHW.cores} núcleos CPU • RAM: ${realHW.ram} • Bateria: ${realHW.battery}`;
+      }
+    }
+
+    if (navigator.getBattery) {
+      navigator.getBattery().then(b => {
+        const refreshBat = () => {
+          realHW.battery = `${Math.round(b.level * 100)}%${b.charging ? ' (Carregando)' : ''}`;
+          updateHwSummary();
+        };
+        refreshBat();
+        b.addEventListener('levelchange', refreshBat);
+        b.addEventListener('chargingchange', refreshBat);
+      }).catch(() => {
+        realHW.battery = 'Desktop / AC';
+        updateHwSummary();
+      });
+    } else {
+      realHW.battery = 'Desktop / N/A';
+      updateHwSummary();
+    }
+
+    // =========================================================
+    // 3. SAUDAÇÃO & TYPEWRITER (APAGA E REESCREVE A CADA 10s)
+    // =========================================================
+    const dias = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+    const hoje = new Date();
+    const hora = hoje.getHours();
+    const saudacao = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
+    document.getElementById('greetingTitle').textContent = `${saudacao}, bem-vindo.`;
+    document.getElementById('greetingSub').textContent = `${dias[hoje.getDay()]} • Ecossistema TechGuia ativo`;
+
+    const introMsg = "Observe os detritos vermelhos orbitando o buraco negro: eles representam cache e lentidão. Clique em Diagnóstico para limpar o universo, use o Detector Anti-Golpe ou monte seu PC sem erros.";
+    const typeEl = document.getElementById('typewriterText');
+    let charIdx = 0;
+    let isErasing = false;
+
+    function runTypewriterLoop() {
+      if (!isErasing) {
+        if (charIdx < introMsg.length) {
+          charIdx++;
+          typeEl.textContent = introMsg.slice(0, charIdx);
+          setTimeout(runTypewriterLoop, 22);
+        } else {
+          isErasing = true;
+          setTimeout(runTypewriterLoop, 10000);
+        }
+      } else {
+        if (charIdx > 0) {
+          charIdx--;
+          typeEl.textContent = introMsg.slice(0, charIdx);
+          setTimeout(runTypewriterLoop, 12);
+        } else {
+          isErasing = false;
+          setTimeout(runTypewriterLoop, 350);
+        }
+      }
+    }
+    setTimeout(runTypewriterLoop, 350);
+
+    // =========================================================
+    // 4. UNIVERSO 3D REATIVO (BURACO NEGRO + DETRITOS + ONDA DE CHOQUE)
+    // =========================================================
+    const canvas = document.getElementById('spaceCanvas');
+    const ctx = canvas.getContext('2d');
+    let W, H, DPR;
+
+    function resize() {
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = W * DPR;
+      canvas.height = H * DPR;
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    let camYaw = 0.25, camPitch = 0.14, camZoom = 1.0;
+    let isOrbiting = true, isDragging = false, lastMouseX = 0, lastMouseY = 0;
+    let hoveredNode = null;
+    let systemOptimized = false;
+    let shockwaveRadius = 0;
+    let shockwaveActive = false;
+
+    // Estrelas da constelação
+    const stars = [];
+    for (let i = 0; i < 180; i++) {
+      const u = Math.random(), v = Math.random();
+      const theta = 2 * Math.PI * u, phi = Math.acos(2 * v - 1);
+      const r = 135 + Math.random() * 190;
+      stars.push({
+        x: r * Math.sin(phi) * Math.cos(theta),
+        y: r * Math.sin(phi) * Math.sin(theta) * 0.78,
+        z: r * Math.cos(phi),
+        size: 0.7 + Math.random() * 1.6,
+        alpha: 0.25 + Math.random() * 0.65,
+        warm: Math.random() > 0.72
+      });
+    }
+
+    // Detritos digitais vermelhos
+    const debris = [];
+    function spawnDebris() {
+      debris.length = 0;
+      for (let i = 0; i < 34; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const r = 75 + Math.random() * 165;
+        debris.push({
+          x: Math.cos(angle) * r,
+          y: (Math.random() - 0.5) * 180,
+          z: Math.sin(angle) * r,
+          size: 2.2 + Math.random() * 2.5,
+          alive: true
+        });
+      }
+    }
+    spawnDebris();
+
+    // Disco de acreção
+    const diskParticles = [];
+    for (let i = 0; i < 300; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 52 + Math.pow(Math.random(), 1.6) * 115;
+      diskParticles.push({
+        angle, radius,
+        speed: (0.008 + (90 / radius) * 0.009) * (Math.random() * 0.4 + 0.8),
+        size: 0.6 + Math.random() * 1.6,
+        yOffset: (Math.random() - 0.5) * 4,
+        alpha: 0.25 + Math.random() * 0.75
+      });
+    }
+
+    const comets = [
+      { r: 280, angle: 0.4, speed: 0.0045, rot: 0.3, len: 0.55 },
+      { r: 325, angle: 2.3, speed: 0.0035, rot: -0.6, len: 0.65 },
+      { r: 350, angle: 4.1, speed: 0.003, rot: 1.1, len: 0.48 },
+      { r: 255, angle: 5.2, speed: 0.005, rot: 2.0, len: 0.42 }
+    ];
+
+    // 7 Nós Interativos do TCC
+    const tccNodes = [
+      { id: 'diagnostico', title: 'Diagnóstico', sub: 'Hardware real', x: -185, y: -65, z: 75 },
+      { id: 'otimizacao', title: 'Otimização', sub: 'Limpar detritos', x: -45, y: -175, z: 95 },
+      { id: 'tutoriais', title: 'Tutoriais', sub: 'Backup & guias', x: 75, y: -150, z: -85 },
+      { id: 'ia', title: 'IA TechGuia', sub: 'Voz & suporte', x: 175, y: -55, z: 65 },
+      { id: 'antigolpe', title: 'Anti-Golpe', sub: 'Analisar anúncio', x: 165, y: 95, z: -45 },
+      { id: 'profissionais', title: 'Profissionais', sub: 'Técnicos reais', x: 35, y: 165, z: -75 },
+      { id: 'simulador', title: 'Simulador PC', sub: 'Montagem segura', x: -135, y: 120, z: 95 }
+    ];
+
+    function project3D(x, y, z, cx, cy) {
+      const cosY = Math.cos(camYaw), sinY = Math.sin(camYaw);
+      let x1 = x * cosY - z * sinY;
+      let z1 = z * cosY + x * sinY;
+      const cosP = Math.cos(camPitch), sinP = Math.sin(camPitch);
+      let y2 = y * cosP - z1 * sinP;
+      let z2 = z1 * cosP + y * sinP;
+      const fov = 580 * camZoom;
+      const dist = fov + z2;
+      if (dist < 40) return null;
+      const scale = fov / dist;
+      return { px: cx + x1 * scale, py: cy + y2 * scale, scale, z: z2 };
+    }
+
+    function triggerCleanShockwave() {
+      systemOptimized = true;
+      shockwaveActive = true;
+      shockwaveRadius = 32;
+      playTone('sweep');
+      document.getElementById('healthDot').classList.add('clean');
+    }
+
+    function resetDirtyState() {
+      systemOptimized = false;
+      spawnDebris();
+      document.getElementById('healthDot').classList.remove('clean');
+    }
+
+    function drawFrame() {
+      ctx.clearRect(0, 0, W, H);
+      const cx = W > 768 ? W * 0.58 : W * 0.5;
+      const cy = W > 768 ? H * 0.51 : H * 0.42;
+
+      if (isOrbiting && !isDragging) camYaw += 0.0014;
+
+      // Glow ambiental
+      const bgGlow = ctx.createRadialGradient(cx, cy, 10, cx, cy, 240 * camZoom);
+      bgGlow.addColorStop(0, systemOptimized ? 'rgba(255, 224, 160, 0.28)' : 'rgba(248, 113, 113, 0.14)');
+      bgGlow.addColorStop(0.38, 'rgba(217, 138, 54, 0.09)');
+      bgGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = bgGlow;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 240 * camZoom, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Estrelas + Constelação
+      const projStars = [];
+      for (let s of stars) {
+        const p = project3D(s.x, s.y, s.z, cx, cy);
+        if (p) projStars.push({ ...s, ...p });
+      }
+      ctx.lineWidth = 0.6;
+      for (let i = 0; i < projStars.length; i++) {
+        const a = projStars[i];
+        for (let j = i + 1; j < projStars.length; j++) {
+          const b = projStars[j];
+          const d2 = (a.px - b.px) ** 2 + (a.py - b.py) ** 2;
+          if (d2 < 3400 * camZoom) {
+            const op = (1 - d2 / (3400 * camZoom)) * (systemOptimized ? 0.18 : 0.09);
+            ctx.strokeStyle = `rgba(255, 255, 255, ${op})`;
+            ctx.beginPath();
+            ctx.moveTo(a.px, a.py);
+            ctx.lineTo(b.px, b.py);
+            ctx.stroke();
+          }
+        }
+      }
+      for (let s of projStars) {
+        ctx.fillStyle = s.warm ? `rgba(255, 224, 166, ${s.alpha})` : `rgba(255, 255, 255, ${s.alpha})`;
+        ctx.beginPath();
+        ctx.arc(s.px, s.py, s.size * s.scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Detritos Vermelhos (Lixo Digital)
+      for (let d of debris) {
+        if (!d.alive) continue;
+        const p = project3D(d.x, d.y, d.z, cx, cy);
+        if (!p) continue;
+        const distFromCenter = Math.hypot(p.px - cx, p.py - cy);
+        if (shockwaveActive && distFromCenter < shockwaveRadius) {
+          d.alive = false;
+          continue;
+        }
+        ctx.fillStyle = 'rgba(248, 113, 113, 0.85)';
+        ctx.shadowColor = '#ef4444';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(p.px, p.py, d.size * p.scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+
+      // Onda de choque de limpeza
+      if (shockwaveActive) {
+        shockwaveRadius += 9.5;
+        ctx.strokeStyle = `rgba(245, 194, 107, ${Math.max(0, 1 - shockwaveRadius / 480)})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, shockwaveRadius, 0, Math.PI * 2);
+        ctx.stroke();
+        if (shockwaveRadius > 480) shockwaveActive = false;
+      }
+
+      // Cometas orbitais
+      for (let c of comets) {
+        if (isOrbiting) c.angle += c.speed;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(c.rot);
+        ctx.scale(1, 0.68);
+        const r = c.r * camZoom;
+        const grad = ctx.createLinearGradient(
+          Math.cos(c.angle) * r, Math.sin(c.angle) * r,
+          Math.cos(c.angle - c.len) * r, Math.sin(c.angle - c.len) * r
+        );
+        grad.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, c.angle - c.len, c.angle);
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(Math.cos(c.angle) * r, Math.sin(c.angle) * r, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Buraco Negro Central
+      const bhScale = camZoom;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(0.16);
+
+      const haloGrad = ctx.createRadialGradient(0, 0, 28 * bhScale, 0, 0, 56 * bhScale);
+      haloGrad.addColorStop(0, 'rgba(255, 244, 214, 0.95)');
+      haloGrad.addColorStop(0.45, 'rgba(245, 194, 107, 0.45)');
+      haloGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = haloGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 56 * bhScale, 0, Math.PI * 2);
+      ctx.fill();
+
+      for (let p of diskParticles) {
+        if (isOrbiting) p.angle += p.speed;
+        const px = Math.cos(p.angle) * p.radius * bhScale;
+        const py = Math.sin(p.angle) * p.radius * 0.22 * bhScale + p.yOffset;
+        if (Math.sin(p.angle) < 0) {
+          ctx.fillStyle = `rgba(255, 223, 165, ${p.alpha * (px < 0 ? 1 : 0.55)})`;
+          ctx.beginPath();
+          ctx.arc(px, py, p.size * bhScale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.fillStyle = '#020203';
+      ctx.beginPath();
+      ctx.arc(0, 0, 31 * bhScale, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255, 240, 200, 0.85)';
+      ctx.lineWidth = 1.6 * bhScale;
+      ctx.beginPath();
+      ctx.arc(0, 0, 31.5 * bhScale, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const beamGrad = ctx.createLinearGradient(-155 * bhScale, 0, 155 * bhScale, 0);
+      beamGrad.addColorStop(0, 'rgba(245, 194, 107, 0)');
+      beamGrad.addColorStop(0.28, 'rgba(255, 238, 195, 0.92)');
+      beamGrad.addColorStop(0.5, 'rgba(255, 250, 235, 0.98)');
+      beamGrad.addColorStop(0.75, 'rgba(217, 138, 54, 0.55)');
+      beamGrad.addColorStop(1, 'rgba(217, 138, 54, 0)');
+      ctx.strokeStyle = beamGrad;
+      ctx.lineWidth = 6 * bhScale;
+      ctx.beginPath();
+      ctx.ellipse(0, 3 * bhScale, 145 * bhScale, 15 * bhScale, 0, 0.05, Math.PI - 0.05);
+      ctx.stroke();
+
+      for (let p of diskParticles) {
+        const px = Math.cos(p.angle) * p.radius * bhScale;
+        const py = Math.sin(p.angle) * p.radius * 0.22 * bhScale + p.yOffset;
+        if (Math.sin(p.angle) >= 0) {
+          ctx.fillStyle = `rgba(255, 236, 190, ${p.alpha * (px < 0 ? 1 : 0.6)})`;
+          ctx.beginPath();
+          ctx.arc(px, py, p.size * bhScale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+
+      // 7 Nós Interativos
+      const projectedNodes = [];
+      for (let node of tccNodes) {
+        const p = project3D(node.x, node.y, node.z, cx, cy);
+        if (p) projectedNodes.push({ node, ...p });
+      }
+      projectedNodes.sort((a, b) => b.z - a.z);
+
+      for (let item of projectedNodes) {
+        const { node, px, py, scale } = item;
+        const isHover = hoveredNode && hoveredNode.id === node.id;
+        const isScamNode = node.id === 'antigolpe';
+
+        const nGlow = ctx.createRadialGradient(px, py, 1, px, py, isHover ? 26 : 16);
+        nGlow.addColorStop(0, isHover ? 'rgba(245, 194, 107, 0.9)' : isScamNode ? 'rgba(248, 113, 113, 0.6)' : 'rgba(255, 255, 255, 0.55)');
+        nGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = nGlow;
+        ctx.beginPath();
+        ctx.arc(px, py, isHover ? 26 : 16, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = isHover ? '#f5c26b' : isScamNode ? '#fca5a5' : '#ffffff';
+        ctx.beginPath();
+        ctx.arc(px, py, (isHover ? 4.5 : 3.2) * Math.max(0.8, scale), 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.textAlign = 'center';
+        ctx.font = `600 ${Math.round(12.5 * Math.min(1.15, Math.max(0.85, scale)))}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+        ctx.fillStyle = isHover ? '#f5c26b' : 'rgba(255, 255, 255, 0.94)';
+        ctx.fillText(node.title, px, py - 12);
+
+        ctx.font = `400 ${Math.round(10 * Math.min(1.1, Math.max(0.8, scale)))}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+        ctx.fillStyle = 'rgba(160, 168, 180, 0.8)';
+        ctx.fillText(node.sub, px, py + 16);
+
+        node._hitX = px;
+        node._hitY = py;
+      }
+
+      requestAnimationFrame(drawFrame);
+    }
+    requestAnimationFrame(drawFrame);
+
+    // Controles do Mouse no Canvas
+    let dragStart = { x: 0, y: 0 };
+    canvas.addEventListener('pointerdown', e => {
+      isDragging = true;
+      lastMouseX = e.clientX;
+      lastMouseY = e.clientY;
+      dragStart = { x: e.clientX, y: e.clientY };
+    });
+
+    window.addEventListener('mousemove', e => {
+      if (isDragging) {
+        camYaw += (e.clientX - lastMouseX) * 0.005;
+        camPitch = Math.max(-0.85, Math.min(0.85, camPitch + (e.clientY - lastMouseY) * 0.004));
+        lastMouseX = e.clientX;
+        lastMouseY = e.clientY;
+      } else {
+        hoveredNode = null;
+        for (let n of tccNodes) {
+          if (n._hitX !== undefined && Math.hypot(e.clientX - n._hitX, e.clientY - n._hitY) < 42) {
+            hoveredNode = n;
+            break;
+          }
+        }
+        canvas.style.cursor = hoveredNode ? 'pointer' : 'grab';
+      }
+    });
+
+    canvas.addEventListener('mouseup', e => {
+      isDragging = false;
+      if (Math.hypot(e.clientX - dragStart.x, e.clientY - dragStart.y) < 6 && hoveredNode) {
+        openModule(hoveredNode.id);
+      }
+    });
+
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      zoomCamera(e.deltaY < 0 ? 0.08 : -0.08);
+    }, { passive: false });
+
+    function zoomCamera(d) { camZoom = Math.max(0.55, Math.min(1.65, camZoom + d)); }
+    function resetCamera() { camYaw = 0.25; camPitch = 0.14; camZoom = 1.0; }
+    function toggleOrbit() { isOrbiting = !isOrbiting; document.getElementById('pauseBtn').textContent = isOrbiting ? '⏸' : '▶'; }
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    }
+
+    function toggleAccessibility() {
+      const active = document.body.classList.toggle('accessible-mode');
+      const badge = document.getElementById('accStatusBadge');
+      badge.textContent = active ? 'On' : 'Off';
+      badge.classList.toggle('off', !active);
+    }
+
+    function toggleMainMenu() {
+      document.getElementById('mainMenu').classList.toggle('open');
+    }
+
+    // Fecha o menu se clicar fora dele
+    document.addEventListener('click', e => {
+      const menu = document.getElementById('mainMenu');
+      const btn = document.getElementById('menuToggleBtn');
+      if (menu.classList.contains('open') && !menu.contains(e.target) && !btn.contains(e.target)) {
+        menu.classList.remove('open');
+      }
+    });
+
+    // =========================================================
+    // 5. MÓDULOS FUNCIONAIS DO TCC + PASSAPORTE PDF
+    // =========================================================
+    let currentDevice = 'PC / Notebook';
+    let lastReportData = {
+      type: 'Diagnóstico de Sistema',
+      summary: 'Sistema analisado pelo TechGuia com telemetria real.',
+      items: []
+    };
+
+    const professionals = [
+      { name: 'Carlos Eduardo', spec: 'Montagem de PC & Upgrade', city: 'São Paulo - SP (e Online)', rating: '4.9 ★' },
+      { name: 'Ana Beatriz Silva', spec: 'Otimização, Backup e Segurança', city: 'Belo Horizonte - MG (Online)', rating: '5.0 ★' },
+      { name: 'Lucas Mendes', spec: 'Reparo de Notebooks e Celulares', city: 'Curitiba - PR (e Online)', rating: '4.8 ★' }
+    ];
+
+    function openModule(id) {
+      playTone('click');
+      document.getElementById('mainMenu').classList.remove('open');
+      const overlay = document.getElementById('moduleOverlay');
+      const tag = document.getElementById('modTag');
+      const title = document.getElementById('modTitle');
+      const body = document.getElementById('modBody');
+
+      if (id === 'diagnostico' || id === 'otimizacao') {
+        tag.textContent = 'Telemetria Real + Otimização 3D';
+        title.textContent = id === 'diagnostico' ? 'Diagnóstico Real & Saúde Digital' : 'Otimização & Limpeza Espacial';
+        body.innerHTML = `
+          <div class="subcard" style="margin-bottom:1rem; border-color: rgba(245,194,107,0.35);">
+            <span style="color:var(--gold); font-size:0.78rem; font-weight:700;">📡 DADOS REAIS DETECTADOS DESTE APARELHO</span>
+            <div class="grid-2" style="margin-top:0.5rem; font-size:0.85rem;">
+              <div>• Sistema Operacional: <strong>${realHW.os}</strong></div>
+              <div>• Núcleos da CPU: <strong>${realHW.cores} núcleos lógicos</strong></div>
+              <div>• Memória RAM (Aprox.): <strong>${realHW.ram}</strong></div>
+              <div>• Tela & Bateria: <strong>${realHW.screen} • ${realHW.battery}</strong></div>
+            </div>
+          </div>
+
+          <div class="device-selector">
+            <button class="device-btn active" onclick="selDev(this,'PC / Notebook')">💻 PC / Notebook</button>
+            <button class="device-btn" onclick="selDev(this,'Celular Android')">📱 Android</button>
+            <button class="device-btn" onclick="selDev(this,'iPhone (iOS)')">🍏 iPhone</button>
+          </div>
+          <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+            <button class="btn btn-gold" onclick="runDiag()">🔍 Executar Diagnóstico Completo</button>
+            ${systemOptimized ? `<button class="btn btn-ghost" onclick="resetDirtyState(); openModule('diagnostico')">🔄 Simular Detritos Novamente</button>` : ''}
+          </div>
+
+          <div class="progress-wrap" id="dProgWrap"><div class="progress-bar" id="dProgBar"></div></div>
+          <p id="dStatus" style="font-size:0.85rem; color:var(--muted); margin-top:0.4rem;"></p>
+
+          <div id="dResult" style="display:${systemOptimized ? 'block' : 'none'}; margin-top:1rem;">
+            <div class="grid-2" style="margin-bottom:1rem;">
+              <div class="subcard"><small style="color:var(--muted)">Saúde Geral</small><h3 id="dScore" style="color:${systemOptimized ? 'var(--success)' : 'var(--warning)'}; font-size:1.5rem;">${systemOptimized ? '98%' : '62%'}</h3></div>
+              <div class="subcard"><small style="color:var(--muted)">Detritos / Cache</small><h3 id="dJunk" style="color:${systemOptimized ? 'var(--success)' : 'var(--danger)'}; font-size:1.15rem;">${systemOptimized ? '0 MB (Universo Limpo!)' : '4,8 GB de lixo digital'}</h3></div>
+            </div>
+            <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+              <button class="btn btn-green" id="dOptBtn" onclick="optimizeNow()" ${systemOptimized ? 'disabled' : ''}>
+                ${systemOptimized ? '✅ Otimização Aplicada no Universo 3D!' : '🚀 Otimizar & Limpar Universo 3D'}
+              </button>
+              <button class="btn btn-ghost" onclick="printPassport('diag')">📄 Exportar Relatório PDF</button>
+            </div>
+          </div>
+        `;
+      }
+
+      else if (id === 'antigolpe') {
+        tag.textContent = 'Inteligência Anti-Golpe • Proteção ao Consumidor';
+        title.textContent = 'Detector de Anúncios Suspeitos';
+        body.innerHTML = `
+          <p style="color:var(--muted); font-size:0.88rem; margin-bottom:0.8rem;">
+            Vai comprar um PC ou peça na internet? Cole o texto do anúncio abaixo para nossa IA identificar armadilhas comuns (como "i7 antigo", "fonte bomba" ou preço suspeito).
+          </p>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.8rem;">
+            <button class="chip-nav" onclick="loadScamPreset('bad')">🚨 Testar Anúncio Golpe</button>
+            <button class="chip-nav" onclick="loadScamPreset('good')">✅ Testar Anúncio Confiável</button>
+          </div>
+          <div class="form-group">
+            <textarea id="scamInput" rows="4" placeholder="Ex: Vendo PC Gamer i7 16GB RAM SSD 240GB Fonte 500W real roda tudo por R$ 1.250..."></textarea>
+          </div>
+          <button class="btn btn-gold" onclick="analyzeAd()">🛡️ Analisar Risco de Golpe</button>
+
+          <div id="scamResult" style="display:none; margin-top:1rem;" class="subcard">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong id="scamLevelLabel">Risco: 0%</strong>
+              <span id="scamScoreNum" style="font-weight:800; font-size:1.2rem;">0%</span>
+            </div>
+            <div class="risk-meter"><div class="risk-fill" id="scamBar"></div></div>
+            <div id="scamDetails" style="font-size:0.86rem; color:var(--muted); margin-top:0.6rem;"></div>
+          </div>
+        `;
+      }
+
+      else if (id === 'simulador') {
+        tag.textContent = 'Requisito Funcional • Montagem Zero Erro';
+        title.textContent = 'Simulador Profissional de Montagem de PC';
+        body.innerHTML = `
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:1rem;">
+            <button class="btn btn-ghost" style="font-size:0.8rem;" onclick="presetPC('ok')">✅ Carregar PC Compatível</button>
+            <button class="btn btn-ghost" style="font-size:0.8rem;" onclick="presetPC('err')">⚠️ Simular Erro de Compra</button>
+          </div>
+          <div class="grid-2">
+            <div>
+              <div class="form-group"><label>Processador (CPU)</label>
+                <select id="sCpu" onchange="checkPC()">
+                  <option value="Intel Core i5-12400F|LGA1700|65|850">Intel Core i5-12400F (LGA1700) - R$ 850</option>
+                  <option value="AMD Ryzen 5 5600|AM4|65|780">AMD Ryzen 5 5600 (AM4) - R$ 780</option>
+                  <option value="Intel Core i7-14700K|LGA1700|125|2100">Intel Core i7-14700K (LGA1700) - R$ 2.100</option>
+                </select>
+              </div>
+              <div class="form-group"><label>Placa-Mãe</label>
+                <select id="sMobo" onchange="checkPC()">
+                  <option value="ASUS Prime H610M|LGA1700|DDR4|520">ASUS H610M (LGA1700 / DDR4) - R$ 520</option>
+                  <option value="Gigabyte B550M AORUS|AM4|DDR4|690">Gigabyte B550M (AM4 / DDR4) - R$ 690</option>
+                  <option value="ASUS ROG Z790|LGA1700|DDR5|1450">ASUS ROG Z790 (LGA1700 / DDR5) - R$ 1.450</option>
+                </select>
+              </div>
+              <div class="form-group"><label>Memória RAM</label>
+                <select id="sRam" onchange="checkPC()">
+                  <option value="16GB DDR4 3200MHz|DDR4|260">16GB DDR4 3200MHz - R$ 260</option>
+                  <option value="32GB DDR5 5600MHz|DDR5|580">32GB DDR5 5600MHz - R$ 580</option>
+                </select>
+              </div>
+              <div class="form-group"><label>Placa de Vídeo & Fonte</label>
+                <select id="sGpu" onchange="checkPC()" style="margin-bottom:0.5rem;">
+                  <option value="GTX 1650 4GB|75|890">GTX 1650 4GB (75W) - R$ 890</option>
+                  <option value="RTX 4060 8GB|115|1890" selected>RTX 4060 8GB (115W) - R$ 1.890</option>
+                  <option value="RTX 4070 12GB|200|3600">RTX 4070 12GB (200W) - R$ 3.600</option>
+                </select>
+                <select id="sPsu" onchange="checkPC()">
+                  <option value="Fonte Genérica 300W|300|180">Fonte Genérica 300W - R$ 180</option>
+                  <option value="Fonte 550W 80 Plus Bronze|550|320" selected>Fonte 550W 80 Plus - R$ 320</option>
+                  <option value="Fonte 750W 80 Plus Gold|750|540">Fonte 750W 80 Plus Gold - R$ 540</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <div id="pcCompatBox" class="compat-box"></div>
+              <div class="subcard" style="margin-bottom:0.75rem;">
+                <small style="color:var(--muted)">Consumo Estimado</small>
+                <div id="pcWatt" style="font-weight:700;"></div>
+              </div>
+              <div class="subcard" style="margin-bottom:0.9rem;">
+                <small style="color:var(--muted)">Orçamento Estimado</small>
+                <div id="pcPrice" style="font-weight:700; font-size:1.2rem; color:var(--gold);"></div>
+              </div>
+              <button class="btn btn-gold" style="width:100%;" onclick="printPassport('pc')">📄 Gerar Passaporte de Compra Segura (PDF)</button>
+            </div>
+          </div>
+        `;
+        checkPC();
+      }
+
+      else if (id === 'ia') {
+        tag.textContent = 'Assistente Virtual com Síntese de Voz (pt-BR)';
+        title.textContent = 'IA TechGuia (Suporte 24h)';
+        body.innerHTML = `
+          <div class="chat-messages" id="chatMsgs">
+            <div class="msg msg-bot">Olá! Sou o <strong>TechGuia</strong>. Posso tirar suas dúvidas por texto e por voz! Clique em um atalho ou digite abaixo.</div>
+          </div>
+          <div style="display:flex; gap:0.45rem; flex-wrap:wrap; margin-bottom:0.75rem;">
+            <button class="chip-nav" onclick="quickAsk('Meu PC está muito lento')">🐢 PC lento</button>
+            <button class="chip-nav" onclick="quickAsk('Como evitar golpes ao comprar PC?')">🛡️ Evitar golpes</button>
+            <button class="chip-nav" onclick="quickAsk('Como fazer backup?')">💾 Fazer backup</button>
+            <button class="chip-nav" onclick="quickAsk('Qual peça melhora mais o PC?')">⚙️ Upgrade</button>
+          </div>
+          <div style="display:flex; gap:0.5rem;">
+            <input id="chatIn" type="text" placeholder="Digite sua dúvida técnica..." onkeypress="if(event.key==='Enter') sendMsg()" />
+            <button class="btn btn-gold" onclick="sendMsg()">Enviar</button>
+          </div>
+        `;
+      }
+
+      else if (id === 'profissionais') {
+        tag.textContent = 'Requisito Funcional • Rede Verificada';
+        title.textContent = 'Profissionais Certificados & Cadastro';
+        body.innerHTML = `
+          <div class="grid-2" style="margin-bottom:1rem;">
+            <div class="subcard">
+              <h4 style="margin-bottom:0.6rem;">Cadastrar Novo Técnico</h4>
+              <form onsubmit="addPro(event)">
+                <div class="form-group"><input id="pName" placeholder="Nome completo" required /></div>
+                <div class="form-group"><input id="pSpec" placeholder="Especialidade (ex: Montagem PC)" required /></div>
+                <div class="form-group"><input id="pCity" placeholder="Cidade ou Online" required /></div>
+                <button type="submit" class="btn btn-gold" style="width:100%;">Cadastrar Profissional</button>
+              </form>
+            </div>
+            <div class="subcard" style="display:flex; flex-direction:column; justify-content:center;">
+              <h4 style="color:var(--gold); margin-bottom:0.45rem;">Atendimento Sem Golpes</h4>
+              <p style="font-size:0.86rem; color:var(--muted);">Leve o Passaporte de Compra Segura gerado no Simulador e valide com um técnico verificado antes de fechar qualquer compra.</p>
+            </div>
+          </div>
+          <div id="proGrid" class="grid-2"></div>
+        `;
+        renderPros();
+      }
+
+      else if (id === 'tutoriais') {
+        tag.textContent = 'Requisito Funcional • Organização Digital';
+        title.textContent = 'Central de Organização e Tutoriais';
+        body.innerHTML = `
+          <div class="grid-2">
+            <div class="subcard">
+              <h4 style="color:var(--gold); margin-bottom:0.4rem;">💾 Backup 3-2-1</h4>
+              <p style="font-size:0.86rem; color:var(--muted);">Tenha 3 cópias dos documentos importantes: 1 no computador, 1 na nuvem (Drive/OneDrive) e 1 em HD externo ou pen drive.</p>
+            </div>
+            <div class="subcard">
+              <h4 style="color:var(--gold); margin-bottom:0.4rem;">📁 Organização Simples</h4>
+              <p style="font-size:0.86rem; color:var(--muted);">Mantenha a Área de Trabalho vazia e organize tudo em 4 pastas: <em>Pessoal</em>, <em>Estudos/Trabalho</em>, <em>Financeiro</em> e <em>Fotos</em>.</p>
+            </div>
+            <div class="subcard">
+              <h4 style="color:var(--gold); margin-bottom:0.4rem;">🚨 3 Sinais de Golpe</h4>
+              <p style="font-size:0.86rem; color:var(--muted);">Desconfie de "PC i7 barato", anúncios com "fonte real" e vendedores que recusam emitir nota fiscal ou testar a peça.</p>
+            </div>
+            <div class="subcard">
+              <h4 style="color:var(--gold); margin-bottom:0.4rem;">🧹 Rotina Mensal</h4>
+              <p style="font-size:0.86rem; color:var(--muted);">Limpe a pasta Downloads toda sexta-feira e execute o Diagnóstico Automático do TechGuia uma vez por mês.</p>
+            </div>
+          </div>
+        `;
+      }
+
+      overlay.classList.add('active');
+    }
+
+    function closeModule() {
+      document.getElementById('moduleOverlay').classList.remove('active');
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+    }
+
+    // Diagnóstico & Otimização
+    function selDev(btn, name) {
+      document.querySelectorAll('.device-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentDevice = name;
+    }
+
+    function runDiag() {
+      playTone('click');
+      const wrap = document.getElementById('dProgWrap');
+      const bar = document.getElementById('dProgBar');
+      const st = document.getElementById('dStatus');
+      const res = document.getElementById('dResult');
+      wrap.style.display = 'block';
+      res.style.display = 'none';
+      bar.style.width = '0%';
+
+      const steps = [
+        { p: 30, t: `Lendo telemetria real (${realHW.os} • ${realHW.cores} núcleos)...` },
+        { p: 70, t: `Verificando lixo digital e cache em ${currentDevice}...` },
+        { p: 100, t: 'Diagnóstico concluído!' }
+      ];
+      let i = 0;
+      const iv = setInterval(() => {
+        bar.style.width = steps[i].p + '%';
+        st.textContent = steps[i].t;
+        i++;
+        if (i >= steps.length) {
+          clearInterval(iv);
+          res.style.display = 'block';
+        }
+      }, 400);
+    }
+
+    function optimizeNow() {
+      const btn = document.getElementById('dOptBtn');
+      btn.textContent = 'Disparando limpeza no sistema...';
+      btn.disabled = true;
+      triggerCleanShockwave();
+      setTimeout(() => {
+        document.getElementById('dScore').textContent = '98%';
+        document.getElementById('dScore').style.color = 'var(--success)';
+        document.getElementById('dJunk').textContent = '0 MB (Universo Limpo!)';
+        document.getElementById('dJunk').style.color = 'var(--success)';
+        btn.textContent = '✅ Otimização Aplicada no Universo 3D!';
+        speakText('Otimização concluída com sucesso! Seu dispositivo está limpo e fluido.');
+      }, 650);
+    }
+
+    // Detector Anti-Golpe
+    function loadScamPreset(type) {
+      const el = document.getElementById('scamInput');
+      if (type === 'bad') {
+        el.value = 'PC Gamer Completo i7 16GB RAM SSD 240GB Fonte 500W real Roda Tudo Free Fire GTA V por apenas R$ 1.190!!';
+      } else {
+        el.value = 'PC Intel Core i5-12400F, Placa-mãe ASUS H610M, 16GB DDR4 3200MHz, RTX 4060 8GB, Fonte Corsair 550W 80 Plus Bronze, com Nota Fiscal e garantia - R$ 3.550.';
+      }
+      analyzeAd();
+    }
+
+    function analyzeAd() {
+      const txt = document.getElementById('scamInput').value.toLowerCase().trim();
+      if (!txt) return;
+
+      let risk = 5;
+      const flags = [];
+
+      if ((/\bi3\b|\bi5\b|\bi7\b/.test(txt)) && !/\b(10|11|12|13|14)\d{3}/.test(txt)) {
+        risk += 35;
+        flags.push('🚩 <strong>Processador sem geração:</strong> Anuncia "i5/i7" sem informar o código completo (ex: i7-12700). Muito comum para vender peças de mais de 10 anos atrás.');
+      }
+      if (txt.includes('fonte real') || (!txt.includes('80 plus') && txt.includes('fonte'))) {
+        risk += 25;
+        flags.push('⚠️ <strong>Fonte suspeita:</strong> O termo "fonte real" ou falta de selo <em>80 Plus</em> indica fonte genérica de baixa qualidade com risco de queimar o PC.');
+      }
+      if (txt.includes('roda tudo') || txt.includes('super gamer') || txt.includes('mega oferta')) {
+        risk += 20;
+        flags.push('🚩 <strong>Promessa vaga ("roda tudo"):</strong> Anúncios sérios informam exatamente a placa de vídeo (GPU) dedicada em vez de promessas genéricas.');
+      }
+      const priceMatch = txt.match(/r\$\s*([\d\.]+)/);
+      if (priceMatch) {
+        const val = Number(priceMatch[1].replace('.', ''));
+        if (val > 200 && val < 1800 && (txt.includes('gamer') || txt.includes('i7'))) {
+          risk += 20;
+          flags.push('🚨 <strong>Preço irreal para "PC Gamer":</strong> Valores abaixo de R$ 1.800 com promessa de i7 Gamer geralmente escondem hardware obsoleto ou golpe.');
+        }
+      }
+      if (!txt.includes('nota fiscal') && !txt.includes('nf') && !txt.includes('garantia')) {
+        risk += 10;
+        flags.push('ℹ️ <strong>Sem menção a Nota Fiscal / Garantia:</strong> Sempre exija comprovante de procedência.');
+      }
+
+      risk = Math.min(98, risk);
+      const box = document.getElementById('scamResult');
+      const bar = document.getElementById('scamBar');
+      const lbl = document.getElementById('scamLevelLabel');
+      const num = document.getElementById('scamScoreNum');
+      const det = document.getElementById('scamDetails');
+
+      box.style.display = 'block';
+      bar.style.width = risk + '%';
+      num.textContent = risk + '%';
+
+      if (risk >= 60) {
+        playTone('alert');
+        bar.style.background = 'var(--danger)';
+        num.style.color = 'var(--danger)';
+        lbl.textContent = '🚨 ALTO RISCO DE GOLPE / PEÇAS OBSOLETAS';
+      } else if (risk >= 30) {
+        bar.style.background = 'var(--warning)';
+        num.style.color = 'var(--warning)';
+        lbl.textContent = '⚠️ ATENÇÃO: PEÇA MAIS INFORMAÇÕES';
+      } else {
+        playTone('click');
+        bar.style.background = 'var(--success)';
+        num.style.color = 'var(--success)';
+        lbl.textContent = '✅ ANÚNCIO APARENTEMENTE TRANSPARENTE';
+      }
+
+      det.innerHTML = flags.length
+        ? '<ul style="padding-left:1.1rem; display:grid; gap:0.45rem;">' + flags.map(f => `<li>${f}</li>`).join('') + '</ul>'
+        : '✅ O anúncio especifica modelos exatos, certificação de fonte e garantias claras.';
+    }
+
+    // Simulador de PC
+    function presetPC(mode) {
+      playTone('click');
+      if (mode === 'ok') {
+        document.getElementById('sCpu').selectedIndex = 0;
+        document.getElementById('sMobo').selectedIndex = 0;
+        document.getElementById('sRam').selectedIndex = 0;
+        document.getElementById('sGpu').selectedIndex = 1;
+        document.getElementById('sPsu').selectedIndex = 1;
+      } else {
+        document.getElementById('sCpu').selectedIndex = 1;
+        document.getElementById('sMobo').selectedIndex = 2;
+        document.getElementById('sRam').selectedIndex = 0;
+        document.getElementById('sGpu').selectedIndex = 2;
+        document.getElementById('sPsu').selectedIndex = 0;
+      }
+      checkPC();
+    }
+
+    function checkPC() {
+      const cpu = document.getElementById('sCpu').value.split('|');
+      const mobo = document.getElementById('sMobo').value.split('|');
+      const ram = document.getElementById('sRam').value.split('|');
+      const gpu = document.getElementById('sGpu').value.split('|');
+      const psu = document.getElementById('sPsu').value.split('|');
+
+      const watt = Number(cpu[2]) + Number(gpu[1]) + 80;
+      const total = Number(cpu[3]) + Number(mobo[3]) + Number(ram[2]) + Number(gpu[2]) + Number(psu[2]);
+
+      document.getElementById('pcWatt').textContent = `${watt}W (Recomendado: ${watt + 120}W)`;
+      document.getElementById('pcPrice').textContent = `R$ ${total.toLocaleString('pt-BR')}`;
+
+      const errs = [];
+      if (cpu[1] !== mobo[1]) errs.push(`❌ Soquete incompatível: CPU <b>${cpu[1]}</b> não encaixa na placa-mãe <b>${mobo[1]}</b>.`);
+      if (mobo[2] !== ram[1]) errs.push(`❌ Memória incompatível: Placa-mãe exige <b>${mobo[2]}</b> e você selecionou <b>${ram[1]}</b>.`);
+      if (Number(psu[1]) < watt + 80) errs.push(`⚠️ Fonte fraca (${psu[1]}W) para um sistema de ${watt}W.`);
+
+      const box = document.getElementById('pcCompatBox');
+      if (errs.length === 0) {
+        box.className = 'compat-box compat-ok';
+        box.innerHTML = '<strong>✅ 100% Compatível!</strong> Todas as peças encaixam e a fonte suporta com segurança.';
+      } else {
+        playTone('alert');
+        box.className = 'compat-box compat-err';
+        box.innerHTML = '<strong>🚨 Erros detectados:</strong><br>' + errs.join('<br>');
+      }
+
+      lastReportData = {
+        type: 'Passaporte de Compra Segura (Simulador PC)',
+        status: errs.length === 0 ? 'APROVADO - 100% COMPATÍVEL' : 'ATENÇÃO - POSSUI INCOMPATIBILIDADES',
+        total: `R$ ${total.toLocaleString('pt-BR')}`,
+        items: [
+          `Processador: ${cpu[0]} (Soquete ${cpu[1]})`,
+          `Placa-Mãe: ${mobo[0]} (${mobo[1]} / ${mobo[2]})`,
+          `Memória RAM: ${ram[0]}`,
+          `Placa de Vídeo: ${gpu[0]}`,
+          `Fonte: ${psu[0]} (Consumo estimado: ${watt}W)`
+        ]
+      };
+    }
+
+    // Exportar Passaporte / Relatório PDF
+    function printPassport(source) {
+      playTone('click');
+      const code = `TG-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+      const dateStr = new Date().toLocaleString('pt-BR');
+      const box = document.getElementById('printablePassport');
+
+      let title = 'Relatório Oficial de Diagnóstico & Saúde Digital';
+      let status = systemOptimized ? 'OTIMIZADO (98% DE SAÚDE)' : 'REQUER OTIMIZAÇÃO (DETRITOS DETECTADOS)';
+      let items = [
+        `Sistema Operacional: ${realHW.os}`,
+        `Núcleos de Processamento: ${realHW.cores}`,
+        `Memória RAM Detectada: ${realHW.ram}`,
+        `Resolução e Bateria: ${realHW.screen} • ${realHW.battery}`,
+        `Status da Limpeza Digital: ${systemOptimized ? 'Limpo e Otimizado' : 'Pendente de limpeza'}`
+      ];
+
+      if (source === 'pc') {
+        title = lastReportData.type;
+        status = `${lastReportData.status} • Orçamento: ${lastReportData.total}`;
+        items = lastReportData.items;
+      }
+
+      box.innerHTML = `
+        <div class="pass-box">
+          <h1 style="margin-bottom:4px;">TECHGUIA • CERTIFICADO DIGITAL</h1>
+          <p style="color:#4b5563; font-size:13px; margin-bottom:16px;">Código de Autenticação: <strong>${code}</strong> • Emitido em ${dateStr}</p>
+          <hr style="margin-bottom:16px;" />
+          <h2 style="font-size:18px; margin-bottom:8px;">${title}</h2>
+          <p style="padding:8px 12px; background:#f3f4f6; border-radius:6px; font-weight:bold; margin-bottom:14px;">Status: ${status}</p>
+          <ul style="line-height:1.8; padding-left:20px; margin-bottom:18px;">
+            ${items.map(i => `<li>${i}</li>`).join('')}
+          </ul>
+          <p style="font-size:12px; color:#6b7280; border-top:1px solid #d1d5db; padding-top:10px;">
+            Documento gerado pela plataforma TechGuia para orientação técnica, prevenção de incompatibilidades e proteção contra golpes na compra de hardware.
+          </p>
+        </div>
+      `;
+      window.print();
+    }
+
+    // IA TechGuia com Voz
+    function quickAsk(t) {
+      document.getElementById('chatIn').value = t;
+      sendMsg();
+    }
+
+    function sendMsg() {
+      const inp = document.getElementById('chatIn');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      playTone('click');
+      const box = document.getElementById('chatMsgs');
+      box.innerHTML += `<div class="msg msg-user">${txt}</div>`;
+      inp.value = '';
+      setTimeout(() => {
+        const q = txt.toLowerCase();
+        let ans = 'Posso te ajudar! Execute o <strong>Diagnóstico Real</strong> para limpar o sistema ou use o <strong>Detector Anti-Golpe</strong> no universo 3D.';
+        if (q.includes('lento')) ans = 'Para resolver lentidão: clique em <strong>Otimizar</strong> no Diagnóstico para limpar os detritos digitais, feche apps em segundo plano e considere usar um <strong>SSD</strong>.';
+        else if (q.includes('golpe')) ans = 'Use nosso módulo <strong>Anti-Golpe</strong>! Cole o texto do anúncio para checar se o vendedor esconde a geração do processador ou usa fonte genérica.';
+        else if (q.includes('backup')) ans = 'Aplique a regra 3-2-1: mantenha seus arquivos no aparelho, na nuvem (Google Drive) e em um HD externo.';
+        else if (q.includes('peça') || q.includes('upgrade')) ans = 'Os maiores ganhos de velocidade vêm da troca de HD por <strong>SSD</strong> e aumento para <strong>16GB de RAM</strong>. Teste tudo no nosso Simulador!';
+        box.innerHTML += `<div class="msg msg-bot">${ans}</div>`;
+        box.scrollTop = box.scrollHeight;
+        speakText(ans);
+      }, 380);
+    }
+
+    // Profissionais
+    function renderPros() {
+      const g = document.getElementById('proGrid');
+      if (!g) return;
+      g.innerHTML = professionals.map(p => `
+        <div class="subcard">
+          <span style="color:var(--success); font-size:0.74rem; font-weight:700;">✔ Verificado • ${p.rating}</span>
+          <h4 style="margin:0.3rem 0 0.2rem 0;">${p.name}</h4>
+          <p style="font-size:0.83rem; color:var(--gold);">${p.spec}</p>
+          <p style="font-size:0.78rem; color:var(--muted); margin-bottom:0.65rem;">📍 ${p.city}</p>
+          <button class="btn btn-ghost" style="font-size:0.78rem; padding:0.42rem 0.78rem;" onclick="playTone('click'); alert('Solicitação enviada para ${p.name} junto com seu relatório de telemetria!')">Solicitar Orientação</button>
+        </div>
+      `).join('');
+    }
+
+    function addPro(e) {
+      e.preventDefault();
+      playTone('click');
+      professionals.unshift({
+        name: document.getElementById('pName').value,
+        spec: document.getElementById('pSpec').value,
+        city: document.getElementById('pCity').value,
+        rating: '5.0 ★ (Novo)'
+      });
+      e.target.reset();
+      renderPros();
+    }
+  </script>
+</body>
+</html>
